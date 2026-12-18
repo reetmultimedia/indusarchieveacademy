@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indus Achieve Academy - Entrance Test</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;background:#f3f5f9;color:#222}
+header{background:#12355b;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+.wrap{max-width:900px;margin:18px auto;padding:0 12px}
+.card{background:#fff;border-radius:10px;padding:18px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
+input,textarea{width:100%;padding:9px;margin:5px 0 12px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;font-size:15px}
+button{background:#12355b;color:#fff;border:0;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:15px;margin:3px}
+button.alt{background:#777}
+label.opt{display:block;padding:9px;border:1px solid #ccc;border-radius:6px;margin:6px 0;cursor:pointer}
+label.opt:hover{background:#eef3fa}
+#pal span{display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;margin:3px;border-radius:5px;background:#ddd;cursor:pointer;font-size:13px}
+#pal .done{background:#4caf50;color:#fff}#pal .cur{outline:3px solid #12355b}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #ccc;padding:6px;text-align:left}
+#timer{font-size:20px;font-weight:bold}.hide{display:none}
+</style></head><body>
+<header><div><b>INDUS ACHIEVE ACADEMY</b> - Entrance Examination (Class X)</div><div id="timer"></div></header>
+<div class="wrap">
+
+<div id="home" class="card">
+ <h2>Student Login</h2>
+ <input id="sn" placeholder="Student Name"><input id="sr" placeholder="Roll No.">
+ <input id="sf" placeholder="Father's Name"><input id="sc" placeholder="Contact Number">
+ <p>Max Marks: 75 (MCQ) + 30 (Subjective) | Duration: 90 minutes | No negative marking</p>
+ <button onclick="startTest()">Start Test</button>
+ <button class="alt" onclick="show('adminLogin')">Admin</button>
+</div>
+
+<div id="adminLogin" class="card hide">
+ <h2>Admin Login</h2><input id="ap" type="password" placeholder="Password">
+ <button onclick="adminIn()">Login</button><button class="alt" onclick="show('home')">Back</button>
+</div>
+
+<div id="test" class="hide">
+ <div class="card"><div id="sec" style="color:#12355b;font-weight:bold"></div>
+  <div id="qbox"></div>
+  <button class="alt" onclick="go(-1)">Previous</button><button onclick="go(1)">Next</button>
+  <button class="alt" onclick="clearAns()">Clear</button>
+  <button style="background:#b71c1c;float:right" onclick="submitTest(false)">Submit Test</button></div>
+ <div class="card"><b>Question Palette</b><div id="pal"></div></div>
+</div>
+
+<div id="result" class="card hide"></div>
+
+<div id="admin" class="card hide">
+ <h2>Results Dashboard</h2>
+ <button onclick="exportCSV()">Export CSV</button><button class="alt" onclick="if(confirm('Delete all results?')){localStorage.removeItem('res');renderAdmin()}">Clear All</button>
+ <button class="alt" onclick="show('home')">Logout</button>
+ <div style="overflow:auto"><table id="rt"></table></div>
+</div>
+</div>
+
+<script>
+const ADMIN_PASS="admin123";          // change this
+const DURATION=90*60;                 // seconds
+const SHEET_URL="";                   // optional: Google Apps Script web-app URL to collect results centrally
+
+// MCQs: question | A | B | C | D | correct (0-3)
+const raw=[
+// ---- SECTION A: MATHEMATICS ----
+"If the HCF of 65 and 117 is expressible in the form 65m - 117, then m is:|1|2|3|4|1",
+"The zeroes of the quadratic polynomial x² + 99x + 127 are:|Both positive|Both negative|One positive, one negative|Both equal|1",
+"If the lines 3x + 2ky = 2 and 2x + 5y + 1 = 0 are parallel, then k is:|-5/4|2/5|15/4|3/2|2",
+"Which quadratic equation has 2 as a root?|x² - 4x + 5 = 0|x² + 3x - 12 = 0|2x² - 7x + 6 = 0|3x² - 6x - 2 = 0|2",
+"The 11th term of the AP -5, -5/2, 0, 5/2, ... is:|-20|20|-30|30|1",
+"In ΔABC and ΔDEF, AB/DE = BC/FD. They will be similar when:|∠B = ∠E|∠A = ∠D|∠B = ∠D|∠A = ∠F|2",
+"The distance of the point P(-6, 8) from the origin is:|8 units|2√7 units|10 units|6 units|2",
+"If sin A = 1/2, then cot A is:|√3|1/√3|√3/2|1|0",
+"The value of (1 + tan²θ)(1 - sinθ)(1 + sinθ) is:|0|1|sec²θ|cos²θ|1",
+"If the angle of elevation of the top of a tower from a distance of 100 m from its foot is 60°, the height of the tower is:|100√3 m|100/√3 m|50√3 m|200/√3 m|0",
+"From a point Q, the length of the tangent to a circle is 24 cm and the distance of Q from the centre is 25 cm. The radius is:|7 cm|12 cm|15 cm|24.5 cm|0",
+"If the perimeter and the area of a circle are numerically equal, the radius is:|2 units|π units|4 units|7 units|0",
+"A solid sphere of radius r is melted and cast into a solid cone of height r. The radius of the cone's base is:|r|2r|3r|4r|1",
+"For the distribution [Class: 0-10, 10-20, 20-30, 30-40, 40-50 | Freq: 3, 9, 15, 30, 18], the modal class is:|10-20|20-30|30-40|40-50|2",
+"A card is drawn from a well-shuffled deck of 52 cards. The probability of getting a face card is:|1/13|3/13|4/13|1/4|1",
+"The least number divisible by all numbers from 1 to 10 is:|10|100|504|2520|3",
+"If α and β are the zeroes of 2x² + 5x - 9, then αβ is:|-5/2|5/2|-9/2|9/2|2",
+"The discriminant of 3√3x² + 10x + √3 = 0 is:|8|64|100|36|1",
+"How many two-digit numbers are divisible by 3?|25|29|30|33|2",
+"The midpoint of the segment joining A(-2, 8) and B(-6, -4) is:|(-4, -6)|(2, 6)|(-4, 2)|(4, 2)|2",
+"If tan A = 4/3, then (sin A + cos A) is:|7/5|5/7|1/5|1|0",
+"Two tangents PA and PB are drawn from an external point P to a circle with centre O. If ∠APB = 80°, then ∠POA is:|50°|60°|70°|80°|0",
+"The area of a sector of a circle with radius 6 cm and angle 60° is (π = 22/7):|132/7 cm²|142/7 cm²|122/7 cm²|152/7 cm²|0",
+"The ratio of the volume of a cube to that of a sphere which exactly fits inside it is:|6 : π|π : 6|3 : π|π : 3|0",
+"If the mean and median of a data set are 24 and 26, the empirical mode is:|25|28|30|32|2",
+// ---- SECTION B: ENGLISH ----
+"Neither the captain nor the players _____ present at the ceremony.|was|were|is|has been|1",
+"By the time we reach the station, the train _____.|left|has left|will have left|will be leaving|2",
+"You _____ follow the traffic rules to avoid accidents. (Strong obligation)|might|could|must|would|2",
+"He has been teaching in this academy _____ 2021.|for|from|since|by|2",
+"Convert to Indirect Speech: She said to me, \"Are you preparing for the exam?\"|She asked me if I was preparing for the exam.|She asked me that I was preparing for the exam.|She told me if I am preparing for the exam.|She asked me whether I am preparing for the exam.|0",
+"Change to Passive Voice: The committee has approved the proposal.|The proposal was approved by the committee.|The proposal has been approved by the committee.|The proposal is approved by the committee.|The proposal had been approved by the committee.|1",
+"There is _____ milk left in the jug, so we cannot make tea.|a little|the little|little|few|2",
+"Identify the erroneous part: \"Each of the boys have submitted their assignment on time.\"|Each of|have|submitted|on time|1",
+"She is proficient _____ playing the violin.|at|in|with|on|1",
+"If I _____ a bird, I would fly across the mountains.|am|was|were|had been|2",
+"Choose the antonym of \"Benevolent\":|Generous|Malevolent|Kind|Compassionate|1",
+"Choose the synonym of \"Diligent\":|Lazy|Careless|Hardworking|Hesitant|2",
+"The jury _____ divided in their opinions regarding the verdict.|was|were|is|has|1",
+"Hardly had he stepped out of the house _____ it began to rain.|than|then|when|while|2",
+"One who looks at the bright side of things is called an _____.|Pessimist|Optimist|Altruist|Atheist|1",
+"She prefers coffee _____ tea.|than|over|to|from|2",
+"Identify the part of speech of the underlined word: He ran FAST to catch the bus.|Adjective|Adverb|Verb|Noun|1",
+"Choose the correctly spelt word:|Accomodation|Accommodation|Acomodation|Accommodaton|1",
+"The idiom \"To hit the nail on the head\" means:|To hurt oneself|To say something exactly right|To start a fight|To miss a chance|1",
+"_____ honest man is respected everywhere.|A|An|The|No article|1",
+"The teacher congratulated him _____ his brilliant success.|for|on|at|with|1",
+"Convert to Indirect Speech: The commander said to the soldiers, \"March forward!\"|The commander requested the soldiers to march forward.|The commander ordered the soldiers to march forward.|The commander said the soldiers to march forward.|The commander told that soldiers march forward.|1",
+"Mathematics _____ my favourite subject in school.|are|were|is|have been|2",
+"No sooner did the bell ring _____ the students rushed out.|when|then|than|as|2",
+"Change to Active Voice: By whom was this letter written?|Who wrote this letter?|Who has written this letter?|Whom wrote this letter?|Who writes this letter?|0",
+// ---- SECTION C: GENERAL AWARENESS ----
+"Who is the Supreme Commander of the Indian Armed Forces?|Prime Minister|Chief of Defence Staff|President of India|Defence Minister|2",
+"Which gas is most abundant in Earth's atmosphere?|Oxygen|Carbon Dioxide|Nitrogen|Argon|2",
+"The headquarters of ISRO is located in:|New Delhi|Mumbai|Bengaluru|Chennai|2",
+"Which Indian state is known as the \"Land of Five Rivers\"?|Haryana|Punjab|Uttar Pradesh|Himachal Pradesh|1",
+"Who was the first Indian woman to win an Olympic medal?|P.V. Sindhu|Mary Kom|Karnam Malleswari|Saina Nehwal|2",
+"The National Defence Academy (NDA) is located at:|Dehradun|Khadakwasla|Wellington|Chennai|1",
+"Which planet is known as the \"Red Planet\"?|Venus|Jupiter|Mars|Saturn|2",
+"Who composed the National Anthem \"Jana Gana Mana\"?|Bankim Chandra Chatterjee|Rabindranath Tagore|Sarojini Naidu|Subhas Chandra Bose|1",
+"Which vitamin is synthesized in the body when exposed to sunlight?|Vitamin A|Vitamin B12|Vitamin C|Vitamin D|3",
+"The Strait of Gibraltar separates which two continents?|Asia and Africa|Europe and Africa|North & South America|Asia and Europe|1",
+"Which article of the Indian Constitution abolishes \"Untouchability\"?|Article 14|Article 15|Article 17|Article 21|2",
+"What is the SI unit of electric current?|Volt|Ohm|Ampere|Watt|2",
+"The Battle of Plassey was fought in the year:|1757|1764|1857|1526|0",
+"Which is the largest freshwater lake in India?|Chilika Lake|Dal Lake|Wular Lake|Sambhar Lake|2",
+"Who is popularly known as the \"Missile Man of India\"?|Dr. Homi J. Bhabha|Dr. Vikram Sarabhai|Dr. A.P.J. Abdul Kalam|Dr. Satish Dhawan|2",
+"Which of the following is a non-metal that remains liquid at room temperature?|Mercury|Bromine|Chlorine|Phosphorus|1",
+"The official currency of Japan is:|Yuan|Won|Yen|Baht|2",
+"Kaziranga National Park in Assam is famous for conserving:|Bengal Tiger|Asiatic Lion|One-horned Rhinoceros|Snow Leopard|2",
+"Who was the Chairman of the Drafting Committee of the Indian Constitution?|Dr. Rajendra Prasad|Jawaharlal Nehru|Dr. B.R. Ambedkar|Sardar Patel|2",
+"In which year did India win its first Cricket World Cup?|1975|1983|2007|2011|1",
+"Which instrument is used to measure atmospheric pressure?|Thermometer|Barometer|Hydrometer|Anemometer|1",
+"The Tropic of Cancer does NOT pass through which Indian state?|Gujarat|Rajasthan|Odisha|Tripura|2",
+"What does \"HTTP\" stand for?|HyperText Transfer Protocol|HighText Transfer Protocol|HyperText Transmission Process|Hyperlink Transfer Protocol|0",
+"Who discovered Penicillin?|Louis Pasteur|Alexander Fleming|Edward Jenner|Robert Koch|1",
+"Indian Army Day is celebrated every year on:|October 8|December 4|January 15|January 26|2"
+];
+const MCQ=raw.map(s=>{const p=s.split("|");return{q:p[0],o:p.slice(1,5),a:+p[5]}});
+const SUBJ=[
+["Mathematics",3,"Find the HCF and LCM of 96 and 404 by prime factorisation."],
+["Mathematics",3,"Solve: 2x² - 7x + 3 = 0."],
+["Mathematics",2,"Find the sum of the first 20 terms of the AP 3, 7, 11, ..."],
+["Mathematics",2,"The angle of elevation of the top of a tower from a point 50 m from its base is 30°. Find the height of the tower."],
+["English",4,"Write a formal letter to the Principal requesting two days' leave."],
+["English",3,"Change to Passive Voice: (a) The teacher is checking the notebooks. (b) They have completed the project."],
+["English",3,"Change to Indirect Speech: (a) He said, \"I am very tired.\" (b) She said to him, \"Where do you live?\""],
+["General Awareness",2,"Name any two Fundamental Rights of Indian citizens."],
+["General Awareness",3,"What is photosynthesis? Write its word equation."],
+["General Awareness",3,"Write any three functions of the President of India."],
+["General Awareness",2,"Write short notes on the Tropic of Cancer and the Indian states it crosses."]];
+const TOTAL=MCQ.length+SUBJ.length;
+const secName=i=>i<25?"Section A: Mathematics":i<50?"Section B: English Grammar":i<75?"Section C: General Awareness":"Part 2: Subjective - "+SUBJ[i-75][0]+" ("+SUBJ[i-75][1]+" marks)";
+let st={},ans=[],cur=0,left=DURATION,tm=null;
+const $=id=>document.getElementById(id);
+function show(id){["home","adminLogin","test","result","admin"].forEach(x=>$(x).classList.toggle("hide",x!=id))}
+function startTest(){
+ st={name:$("sn").value.trim(),roll:$("sr").value.trim(),father:$("sf").value.trim(),phone:$("sc").value.trim()};
+ if(!st.name||!st.roll)return alert("Enter name and roll number");
+ const res=JSON.parse(localStorage.getItem("res")||"[]");
+ if(res.some(r=>r.roll==st.roll))return alert("This roll number has already taken the test.");
+ ans=Array(TOTAL).fill(null);cur=0;left=DURATION;show("test");render();
+ tm=setInterval(()=>{left--;const m=Math.floor(left/60),s=left%60;$("timer").textContent="⏱ "+m+":"+String(s).padStart(2,"0");if(left<=0)submitTest(true)},1000);
+}
+function render(){
+ $("sec").textContent=secName(cur)+"  |  Q"+(cur+1)+" of "+TOTAL;
+ let h="";
+ if(cur<75){const q=MCQ[cur];h="<h3>"+(cur+1)+". "+q.q+"</h3>"+q.o.map((o,i)=>`<label class="opt"><input type="radio" name="o" style="width:auto;margin-right:8px" ${ans[cur]===i?"checked":""} onchange="ans[${cur}]=${i};pal()">(${"ABCD"[i]}) ${o}</label>`).join("")}
+ else{const q=SUBJ[cur-75];h="<h3>"+(cur+1)+". "+q[2]+"</h3><textarea rows=8 oninput=\"ans[cur]=this.value;pal()\" placeholder='Type your answer here'>"+(ans[cur]||"")+"</textarea>"}
+ $("qbox").innerHTML=h;pal();
+}
+function pal(){$("pal").innerHTML=ans.map((a,i)=>`<span class="${a!==null&&a!==""?"done":""} ${i==cur?"cur":""}" onclick="cur=${i};render()">${i+1}</span>`).join("")}
+function go(d){cur=Math.min(TOTAL-1,Math.max(0,cur+d));render()}
+function clearAns(){ans[cur]=null;render()}
+function submitTest(auto){
+ if(!auto&&!confirm("Submit the test now?"))return;
+ clearInterval(tm);$("timer").textContent="";
+ const sc={m:0,e:0,g:0};
+ MCQ.forEach((q,i)=>{if(ans[i]===q.a){i<25?sc.m++:i<50?sc.e++:sc.g++}});
+ const rec={...st,date:new Date().toLocaleString(),math:sc.m,eng:sc.e,gk:sc.g,mcq:sc.m+sc.e+sc.g,
+  subj:ans.slice(75).map(a=>a||""),subjMarks:null,mcqAns:ans.slice(0,75)};
+ const res=JSON.parse(localStorage.getItem("res")||"[]");res.push(rec);localStorage.setItem("res",JSON.stringify(res));
+ if(SHEET_URL)fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:JSON.stringify(rec)}).catch(()=>{});
+ $("result").innerHTML=`<h2>Test Submitted ✔</h2><p><b>${rec.name}</b> (Roll ${rec.roll})</p>
+ <table><tr><th>Section</th><th>Score</th></tr><tr><td>Mathematics</td><td>${sc.m}/25</td></tr>
+ <tr><td>English Grammar</td><td>${sc.e}/25</td></tr><tr><td>General Awareness</td><td>${sc.g}/25</td></tr>
+ <tr><th>Objective Total</th><th>${rec.mcq}/75</th></tr></table>
+ <p>Your subjective answers will be marked by the teacher; the final result will be announced by the academy.</p>
+ <button onclick="show('home')">Done</button>`;
+ show("result");
+}
+function adminIn(){if($("ap").value===ADMIN_PASS){show("admin");renderAdmin()}else alert("Wrong password")}
+function renderAdmin(){
+ const res=JSON.parse(localStorage.getItem("res")||"[]");
+ let h="<tr><th>#</th><th>Name</th><th>Roll</th><th>Math</th><th>Eng</th><th>GK</th><th>MCQ/75</th><th>Subjective/30</th><th>Total/105</th><th>%</th><th>Answers</th></tr>";
+ res.forEach((r,i)=>{const s=r.subjMarks===null?"":r.subjMarks,t=(r.mcq+(+s||0));
+  h+=`<tr><td>${i+1}</td><td>${r.name}</td><td>${r.roll}</td><td>${r.math}</td><td>${r.eng}</td><td>${r.gk}</td><td>${r.mcq}</td>
+  <td><input style="width:60px;margin:0" type="number" min=0 max=30 value="${s}" onchange="setS(${i},this.value)"></td>
+  <td>${t}</td><td>${(t/105*100).toFixed(1)}</td><td><button onclick="viewA(${i})">View</button></td></tr>`});
+ $("rt").innerHTML=h;
+}
+function setS(i,v){const r=JSON.parse(localStorage.getItem("res"));r[i].subjMarks=v===""?null:+v;localStorage.setItem("res",JSON.stringify(r));renderAdmin()}
+function viewA(i){const r=JSON.parse(localStorage.getItem("res"))[i];
+ const w=window.open("","_blank");w.document.write("<h3>"+r.name+" - Subjective Answers</h3>"+r.subj.map((a,j)=>"<p><b>Q"+(76+j)+". "+SUBJ[j][2]+"</b><br>"+(a||"<i>Not attempted</i>").replace(/\n/g,"<br>")+"</p>").join(""))}
+function exportCSV(){
+ const res=JSON.parse(localStorage.getItem("res")||"[]");
+ let c="Name,Roll,Father,Phone,Date,Math,English,GK,MCQ,Subjective,Total\n";
+ res.forEach(r=>c+=[r.name,r.roll,r.father,r.phone,r.date,r.math,r.eng,r.gk,r.mcq,r.subjMarks??"",r.mcq+(r.subjMarks||0)].map(x=>'"'+x+'"').join(",")+"\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([c],{type:"text/csv"}));a.download="results.csv";a.click();
+}
+</script></body></html>
